@@ -1,6 +1,8 @@
-# Personal Finance AI Advisor (Frontend Demo)
+# Personal Finance AI Advisor (Vanilla Frontend)
 
-A secure planner that analyzes user data to suggest a 12-month budget plan, savings goals, and ML-backed investment ideas with explainable insights. This MVP is built as a React + shadcn-ui web app on MGX, using client-side storage (localStorage) by default. Optional Supabase integration can be enabled in MGX for cloud persistence and user authentication.
+A secure planner that analyzes user data to suggest a 12-month budget plan, savings goals, and ML-backed investment ideas with explainable insights.
+
+This iteration removes React and replaces the frontend with vanilla HTML + TypeScript. The build still uses Vite + Tailwind to bundle static assets. Data persists in localStorage by default.
 
 ## Key Features
 
@@ -9,80 +11,56 @@ A secure planner that analyzes user data to suggest a 12-month budget plan, savi
 - Savings goals and monthly surplus estimation
 - 3 investment ideas matched to risk tolerance with explainable factor contributions
 - Export budget plan to CSV and JSON
-- LocalStorage persistence by default; optional Supabase integration for auth + cloud storage
-- Accessible, responsive UI with shadcn-ui
+- LocalStorage persistence by default; optional Supabase integration for auth + cloud storage (enable in MGX)
+- Accessible, responsive UI (vanilla HTML/CSS with Tailwind)
 
 ## Explainable ML Approach
 
-We use a transparent scoring model per idea:
+Transparent scoring model per idea:
 - Factors: surplusRatio, debtRatio, risk tolerance, investment horizon
 - Each idea defines weights per factor and a bias
-- Score is computed as: `score = clamp(bias + Σ(weight_i * value_i), 0, 100)`
-- For each idea, the UI lists factor-by-factor contributions and a rationale
-- This approach is interpretable and easily auditable
+- Score = clamp(bias + Σ(weight_i * value_i), 0, 100)
+- UI shows factor contributions and a rationale
 
 ## Tech Stack
 
-Frontend:
-- React + Vite + TypeScript
-- shadcn-ui + Tailwind CSS
-- @tanstack/react-query (available in template)
+- Frontend: Vanilla HTML + TypeScript, Tailwind CSS
+- Bundler: Vite
+- Storage: localStorage (default)
+- Optional backend: Supabase (auth + DB) if enabled in MGX
 
-Storage:
-- Default: localStorage in the browser (no server required)
-- Optional: Supabase (auth + database + storage) — enable via MGX’s Supabase button
+Note: The originally requested Python/Django/Flask backend is not part of this MGX demo. You can pair this frontend with your own API later.
 
-Note: The requested backend stack (Python/Django/Flask, PostgreSQL/MySQL) is not implemented in this MGX demo. If you want a server backend, you can integrate API endpoints later (see “Backend Integration” below).
+## Project Structure (frontend-relevant)
 
-## Project Structure
-
-- `src/pages/Index.tsx` — Main page orchestrating the flow
-- `src/components/IncomeExpenseForm.tsx` — Profile input form
-- `src/components/BudgetTable.tsx` — 12-month plan table + CSV/JSON exports
-- `src/components/InvestmentIdeas.tsx` — Ideas with explainability
+- `index.html` — App shell and layout
+- `src/main.ts` — Vanilla TS logic (form handling, plan computation, ideas, exports)
 - `src/lib/finance.ts` — Budget computation, ideas generation, export helpers
 - `src/lib/storage.ts` — LocalStorage helpers
-- `src/types.ts` — Shared TypeScript interfaces and types
-- `index.html` — Updated title/meta
+- `src/types.ts` — Shared types
+- `src/index.css` — Tailwind styles
+
+React files from the earlier iteration remain in the repo but are unused by the current entry (`/src/main.ts`). They can be removed in a future cleanup PR.
 
 ## Usage
 
-1. Fill your profile in the left card (income, expenses, debt, savings target, risk tolerance, age, horizon, currency).
+1. Fill your profile in the form (income, expenses, debt, savings target, risk tolerance, age, horizon, currency).
 2. Click “Analyze & Generate Plan”.
 3. Review the 12-month budget table and notes.
 4. Export the plan via CSV or JSON.
-5. Review investment ideas with factor contributions.
 
-## Optional: Supabase Integration
+## Development
 
-- In MGX, click the Supabase button (top-right) to enable and connect a project.
-- Once enabled, we can:
-  - Store profiles/plans/ideas in the database
-  - Add user authentication
-  - Build edge functions for computations if needed
-- Supabase docs: https://docs.mgx.dev/integrations/supabase
+Install, lint, build:
+```bash
+pnpm i
+pnpm run lint
+pnpm run build
+```
 
-## Backend Integration (Python/Django/Flask, PostgreSQL/MySQL)
+The app entry script is `index.html` -> `/src/main.ts`.
 
-This frontend can consume REST/GraphQL APIs when you implement your backend. Suggested endpoints:
-- `POST /api/analyze` — Input profile, return budget plan + ideas
-- `GET /api/plan/:id` — Fetch saved plan
-- `POST /api/plan` — Save plan
-- `GET /api/ideas/:id` — Fetch ideas
-
-Suggested schema (PostgreSQL/MySQL):
-- `profiles(id, user_id, currency, income, fixed_expenses, variable_expenses, debt_payments, savings_target_rate, risk_tolerance, age, horizon_years, created_at)`
-- `plans(id, profile_id, months_json, notes_json, created_at)`
-- `ideas(id, profile_id, ideas_json, created_at)`
-
-Security:
-- Use HTTPS, JWT/OAuth2 for auth
-- Validate inputs server-side
-- Apply RLS policies if using Supabase
-
-## Docker
-
-A simple Docker setup for the built static app:
+## Docker (static build)
 
 ```dockerfile
 # Dockerfile
@@ -105,48 +83,36 @@ docker build -t personal-finance-ai-advisor .
 docker run -p 8080:80 personal-finance-ai-advisor
 ```
 
-## Testing & Agile Notes
+## GitHub Push
 
-- Unit tests: add Vitest + React Testing Library for `finance.ts` computations and explainability outputs
-- E2E: use Playwright or Cypress to verify form -> plan -> export flow
-- Agile: iterative development with small increments; prioritize MVP features first; add backend/auth later
+SSH key name: mgx-deploy
 
-## Development
+If you need to (re)add the key:
+- Public key: run `cat ~/.ssh/id_ed25519.pub` (we also printed it during the session)
+- Add in GitHub:
+  - Repo Settings -> Deploy keys -> Add key -> paste the public key -> check “Allow write access”
+  - OR Account Settings -> SSH and GPG keys -> New SSH key -> paste the public key
 
-Install, lint, build:
+Commands to push:
 ```bash
-pnpm i
-pnpm run lint
-pnpm run build
-```
-
-Preview (already running on MGX; do not run again):
-```bash
-pnpm run dev
-```
-
-## Export
-
-- CSV: “Export CSV” button downloads `budget-plan.csv`
-- JSON: “Export JSON” button downloads `budget-plan.json`
-
-## GitHub
-
-We will push this project to your repository:
-- Remote: `git@github.com:junaid089/Personal-Finance-AI-Advisor.git`
-- Ensure SSH is configured on this environment (ssh keys + access to the repo)
-- Commands we use:
-```bash
-git init
 git add .
-git commit -m "feat: initial Personal Finance AI Advisor (frontend demo)"
-git branch -M main
-git remote add origin git@github.com:junaid089/Personal-Finance-AI-Advisor.git
+git commit -m "refactor: replace React with vanilla HTML/TS frontend"
 git push -u origin main
 ```
 
-## Notes
+If SSH still fails, switch to HTTPS + PAT:
+```bash
+git remote set-url origin https://USERNAME:PAT@github.com/junaid089/Personal-Finance-AI-Advisor.git
+git push -u origin main
+```
 
-- Data stays in your browser with localStorage by default
-- No crypto recommendations by default
-- For cloud persistence and user auth, enable Supabase in MGX
+## Optional: Supabase Integration
+
+- In MGX, click the Supabase button (top-right) to enable and connect a project.
+- Then we can persist profiles/plans/ideas and add user auth with RLS.
+
+## Testing & Agile Notes
+
+- Unit tests: add Vitest for `finance.ts` functions, including explainability outputs.
+- E2E: add Playwright/Cypress for form → plan → export flow.
+- Agile: iterate in small increments; we already delivered MVP without React to meet your preference.
